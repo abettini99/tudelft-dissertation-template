@@ -45,7 +45,10 @@ def build(size, outdir):
         r"\typeout{THESIS-METRICS:\the\textwidth;\the\textheight;\csname f@size\endcsname;"
         r"\the\baselineskip;\csname thesis@fontscale\endcsname}"
     )
-    src = src.replace(r"\begin{Spacing}{\thesisspacing}", r"\begin{Spacing}{\thesisspacing}" + probe, 1)
+    # measured where the text starts: after \mainmatter, with the line spacing \frontmatter set
+    src, found = re.subn(r"^\\mainmatter\b", lambda m: m.group(0) + probe, src, count=1, flags=re.M)
+    if not found:
+        sys.exit("page_sizes.py: no \\mainmatter line in main.tex to measure the text after")
     job = f"_pagesizes_{size}"
     tex = ROOT / f"{job}.tex"
     tex.write_text(src)
@@ -72,6 +75,8 @@ def build(size, outdir):
         tex.unlink()
     log = Path(outdir, f"{job}.log").read_text(errors="replace")
     m = re.search(r"THESIS-METRICS:([\d.]+)pt;([\d.]+)pt;([\d.]+);([\d.]+)pt;([\d.]+)", log)
+    if not m:
+        sys.exit(f"page_sizes.py: {job}.log has no THESIS-METRICS line")
     tw, th, fsize, lead, scale = (float(x) for x in m.groups())
     # the class sets fonts at their nominal size and scales them by \thesis@fontscale (1 for all sizes)
     return Path(outdir, f"{job}.pdf"), dict(textwidth=tw, textheight=th, size=fsize * scale, leading=lead)
