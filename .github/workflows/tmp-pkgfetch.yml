@@ -15,7 +15,7 @@ jobs:
           echo "TEXMFDIST=$D"
           for f in cancel.sty luamml.sty luamml-amsmath.lua latex-lab-math.ltx latex-lab-amsmath.ltx; do echo "== $f"; grep -m1 "Provides" $(kpsewhich $f) || true; done
           cd $D/tex
-          tar -cJf /tmp/p.tar.xz latex/cancel lualatex/luamml latex/latex-lab
+          tar -czf /tmp/p.tar.xz latex/cancel lualatex/luamml latex/latex-lab
           ls -l /tmp/p.tar.xz
           echo "BEGIN-B64"
           base64 -w 0 /tmp/p.tar.xz
