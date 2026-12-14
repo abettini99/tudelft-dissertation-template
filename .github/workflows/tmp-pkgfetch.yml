@@ -3,21 +3,44 @@ on:
   push:
     branches: [tmp-pkgfetch]
 jobs:
-  fetch:
+  mathml:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - texlive: overleaf-2026
+            image: ghcr.io/abettini99/tudelft-dissertation-template/texlive:overleaf-2026
+          - texlive: latest
+            image: texlive/texlive:latest
     runs-on: ubuntu-latest
-    container: texlive/texlive:latest
+    container: ${{ matrix.image }}
     steps:
-      - name: Print versions and packages
+      - name: Tools
         run: |
-          set -e
-          lualatex --version | head -1
-          D=$(kpsewhich -var-value TEXMFDIST)
-          echo "TEXMFDIST=$D"
-          for f in cancel.sty luamml.sty luamml-amsmath.lua latex-lab-math.ltx latex-lab-amsmath.ltx; do echo "== $f"; grep -m1 "Provides" $(kpsewhich $f) || true; done
-          cd $D/tex
-          tar -czf /tmp/p.tar.xz latex/cancel lualatex/luamml latex/latex-lab
-          ls -l /tmp/p.tar.xz
-          echo "BEGIN-B64"
-          base64 -w 0 /tmp/p.tar.xz
-          echo
-          echo "END-B64"
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git python3 python3-pikepdf
+      - uses: actions/checkout@v7
+      - name: Build the digital edition
+        run: |
+          sed -E 's/\\documentclass\[([^]]*)\]\{thesis\}/\\documentclass[\1, edition=digital, version=final]{thesis}/' main.tex > digital.tex
+          latexmk -interaction=nonstopmode -halt-on-error digital.tex > /dev/null 2>&1 || { tail -60 digital.log; exit 1; }
+          grep -c "Warning" digital.log || true
+          grep "Warning" digital.log | head -20 || true
+      - name: Print the MathML
+        run: |
+          python3 - <<'PY'
+          import pikepdf, base64, zlib
+          pdf = pikepdf.open('digital.pdf')
+          out = []
+          for obj in pdf.objects:
+              if isinstance(obj, pikepdf.Dictionary) and obj.get('/Type') == '/Filespec':
+                  ef = obj.get('/EF')
+                  name = str(obj.get('/UF', obj.get('/F', '')))
+                  if ef is not None and name.endswith('.xml') or (ef is not None and 'mathml' in str(obj.get('/AFRelationship','')).lower()):
+                      out.append('### ' + name + '\n' + ef.F.read_bytes().decode('utf-8', 'replace'))
+          text = '\n'.join(sorted(out, key=lambda s: int(''.join(c for c in s.split('\n')[0] if c.isdigit()) or 0)))
+          print('MATHML-COUNT', len(out))
+          print('BEGIN-B64')
+          print(base64.b64encode(zlib.compress(text.encode())).decode())
+          print('END-B64')
+          PY
