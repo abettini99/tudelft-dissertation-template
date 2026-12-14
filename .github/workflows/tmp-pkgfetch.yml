@@ -1,0 +1,23 @@
+name: Temporary package fetch
+on:
+  push:
+    branches: [tmp-pkgfetch]
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    container: texlive/texlive:latest
+    steps:
+      - name: Print versions and packages
+        run: |
+          set -e
+          lualatex --version | head -1
+          D=$(kpsewhich -var-value TEXMFDIST)
+          echo "TEXMFDIST=$D"
+          for f in cancel.sty luamml.sty luamml-amsmath.lua latex-lab-math.ltx latex-lab-amsmath.ltx; do echo "== $f"; grep -m1 "Provides" $(kpsewhich $f) || true; done
+          cd $D/tex
+          tar -cJf /tmp/p.tar.xz latex/cancel lualatex/luamml latex/latex-lab
+          ls -l /tmp/p.tar.xz
+          echo "BEGIN-B64"
+          base64 -w 0 /tmp/p.tar.xz
+          echo
+          echo "END-B64"
