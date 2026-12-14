@@ -1,6 +1,6 @@
 %% =====================================================================
-%% Crossing out terms in equations: \cancel{a}, \bcancel{a}, \xcancel{a}, \cancelto{0}{x}
-%% (cancel package), made fit for a tagged PDF:
+%% Crossing out terms in equations: \cancel{a}, \bcancel{a}, \xcancel{a}, \cancelto{0}{x}, and with
+%% cancel 2.5 (December 2026) \hcancel{a} (cancel package), made fit for a tagged PDF:
 %% - the lines are drawn by pict2e as lines, not with the LaTeX line font that cancel uses
 %%   (its characters have no Unicode meaning, which PDF/UA does not allow); the look is the same;
 %% - the MathML says what is crossed out: <menclose notation="updiagonalstrike"> around the term
@@ -10,7 +10,9 @@
 \usepackage{pict2e}             % https://ctan.org/pkg/pict2e
 \usepackage{cancel}             % https://ctan.org/pkg/cancel
 \makeatletter
-\let\OriginalPictureCmds\relax  % cancel's lines from pict2e (pict2e loaded first would make cancel use the font)
+%% cancel's lines from pict2e: cancel before 2.5 (Overleaf's TeX Live 2026) switched back to the font
+%% with \OriginalPictureCmds when pict2e was loaded first; 2.5 always uses pict2e
+\let\OriginalPictureCmds\relax
 
 %% The crossed-out term (and the \cancelto value) is saved for the MathML at the end of the small
 %% formula in which cancel sets it.
@@ -74,6 +76,17 @@
           {#1}
       }
       { \@cancel { \@can@slash { + } \@can@slash { - } } \hbox {#1} }
+  }
+%% \hcancel (cancel 2.5): a horizontal line; in text it stays as cancel has it
+\cs_if_exist:NT \@can@hline
+  {
+    \NewCommandCopy \__thesis_hcancel_text:n \hcancel
+    \DeclareRobustCommand \hcancel [1]
+      {
+        \mode_if_math:TF
+          { \mathpalette { \__thesis_cancel:nnNn { horizontalstrike } { \@can@hline { 0 } } } {#1} }
+          { \__thesis_hcancel_text:n {#1} }
+      }
   }
 %% \cancelto{value}{term}: #1 style of the value, #2 value, #3 style of the term, #4 term
 \cs_new_protected:Npn \__thesis_cancelto:NnNn #1#2#3#4

@@ -18,7 +18,7 @@ jobs:
       - name: Tools
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends git python3 python3-pikepdf
+          apt-get install -y -qq --no-install-recommends git python3 python3-pikepdf poppler-utils
       - uses: actions/checkout@v7
       - name: Build the digital edition
         run: |
@@ -26,6 +26,27 @@ jobs:
           latexmk -interaction=nonstopmode -halt-on-error digital.tex > /dev/null 2>&1 || { tail -60 digital.log; exit 1; }
           grep -c "Warning" digital.log || true
           grep "Warning" digital.log | head -20 || true
+      - name: The product of dimensions
+        run: |
+          pdftotext digital.pdf - | tr '\n' ' ' | grep -o "product of dimensions.\{0,60\}" || true
+          python3 - <<'PY'
+          import pikepdf
+          pdf = pikepdf.open('digital.pdf')
+          # structure elements whose subtree text mentions the product: walk and print /S and /ActualText /Alt
+          root = pdf.Root.StructTreeRoot
+          def kids(e):
+              k = e.get('/K')
+              if k is None: return []
+              return [c for c in (k if isinstance(k, pikepdf.Array) else [k]) if isinstance(c, pikepdf.Dictionary) and '/S' in c]
+          seen = []
+          def walk(e, d, path):
+              s = str(e.get('/S'))
+              if s == '/Formula':
+                  seen.append(path)
+              for c in kids(e): walk(c, d + 1, path + [s])
+          walk(root, 0, [])
+          print('FORMULAS', len(seen))
+          PY
       - name: Print the MathML
         run: |
           python3 - <<'PY'
