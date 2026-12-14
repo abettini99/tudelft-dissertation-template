@@ -35,12 +35,18 @@
 \makeatletter
 \ExplSyntaxOn
 \iow_new:N \g__probe_iow
+%% A command defined in Lua (luamml's) means "luacall <number>", and the number shifts whenever another
+%% package registers a Lua function before it: the number is left out. A change to its Lua code shows
+%% as a new version of the package in the report.
+\str_new:N \l__probe_meaning_str
 \cs_new_protected:Npn \__probe_cs:N #1
   {
+    \str_set:Ne \l__probe_meaning_str { \cs_meaning:N #1 }
+    \regex_replace_once:nnN { \A(.*luacall)\ \d+\Z } { \1 } \l__probe_meaning_str
     \iow_now:Ne \g__probe_iow
       {
         \token_to_str:N #1 \c_space_tl
-        \cs_if_exist:NTF #1 { \str_mdfive_hash:e { \cs_meaning:N #1 } } { MISSING }
+        \cs_if_exist:NTF #1 { \str_mdfive_hash:V \l__probe_meaning_str } { MISSING }
       }
   }
 \cs_new_protected:Npn \__probe_exists:N #1
