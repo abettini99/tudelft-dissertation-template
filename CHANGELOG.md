@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org): a change in the last number (1.0.1) only fixes things, in the middle number (1.1.0) adds something without changing what you have, and in the first number (2.0.0) asks you to change something in your thesis when you update; the entry says what.
 
+## Unreleased
+
+- **`\hcancel`** (new in cancel 2.5, December 2026; not yet on Overleaf): in a formula, the MathML says the term is struck through horizontally, as it already did for `\cancel`, `\bcancel` and `\xcancel`.
+- **Package watch:** commands that a package defines in Lua (luamml's) are no longer reported as changed when only their internal number moves because another package registered a Lua function first.
+
 ## 2.0.0 (27 November 2026)
 
 ### Simpler to use (version 2: your files change)
